@@ -1,0 +1,140 @@
+// Banco do PhotoClass (Neon, AWS São Paulo).
+// Substitui as coleções do Firestore: professores → Usuario, alunos + alunos_referencia →
+// Aluno + AlunoReferencia, fotos → Foto, pastasTurma → PastaTurma, portfolio → Registro.
+// Os ids vindos do Firestore são mantidos na migração (por isso id é String).
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["queryCompiler", "driverAdapters"]
+  engineType      = "client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// Quem entra no app: admin (vê tudo) ou professora (só as turmas liberadas).
+model Usuario {
+  id              String    @id @default(cuid())
+  /// Sempre em minúsculas.
+  email           String    @unique
+  /// scrypt: "salt:hash" em hexadecimal.
+  senhaHash       String
+  /// "admin" ou "professora".
+  papel           String    @default("professora")
+  /// true = entrou com a senha inicial e precisa trocar antes de usar o app.
+  senhaTemporaria Boolean   @default(true)
+  /// Nomes das turmas liberadas (lista fixa em src/lib/turmas.ts). Admin ignora.
+  turmas          String[]
+  ativo           Boolean   @default(true)
+  ultimoAcesso    DateTime?
+  criadoEm        DateTime  @default(now())
+  atualizadoEm    DateTime  @updatedAt
+
+  sessoes Sessao[]
+}
+
+/// Sessão de login. Guardamos só o hash do token; o token fica no cookie.
+model Sessao {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadaEm  DateTime @default(now())
+  expiraEm  DateTime
+
+  @@index([usuarioId])
+  @@index([expiraEm])
+}
+
+/// Tentativas de login com erro, para bloquear adivinhação de senha.
+model TentativaLogin {
+  id       String   @id @default(cuid())
+  chave    String // "email:<e-mail>" ou "ip:<endereço>"
+  criadaEm DateTime @default(now())
+
+  @@index([chave, criadaEm])
+}
+
+/// Aluno. Só o essencial + uma capa pequena (listagens rápidas no celular).
+model Aluno {
+  id         String   @id @default(cuid())
+  nome       String
+  turma      String
+  segmento   String
+  /// Miniatura JPEG (~100px) da 1ª foto de referência.
+  capa       Bytes?
+  totalFotos Int      @default(0)
+  criadoPor    String?
+  criadoEm     DateTime @default(now())
+  /// Muda a cada edição (a tela usa para não mostrar a capa antiga em cache).
+  atualizadoEm DateTime @default(now()) @updatedAt
+
+  referencia AlunoReferencia?
+
+  @@index([turma])
+}
+
+/// Fotos pesadas do aluno, separadas: só são lidas ao editar ou reconhecer rostos.
+model AlunoReferencia {
+  alunoId         String   @id
+  aluno           Aluno    @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  /// Até 3 fotos cadastradas (data URL JPEG, até 640px).
+  fotos           String[]
+  /// Até 5 fotos confirmadas manualmente, sem ambiguidade (aprendizado).
+  fotosAprendidas String[]
+}
+
+/// Uma foto de atividade associada a um aluno (ou pendente de identificação).
+/// A mesma imagem com várias crianças vira várias linhas com o mesmo grupoFotoId.
+/// Sem chave estrangeira para Aluno: no Firestore há fotos de alunos já removidos.
+model Foto {
+  id            String   @id @default(cuid())
+  alunoId       String?
+  alunoNome     String?
+  turma         String
+  /// "AAAA-MM-DD - Nome da atividade"
+  atividade     String?
+  /// Miniatura JPEG (~480px) para exibir dentro do app. A foto boa fica no Drive.
+  miniatura     Bytes?
+  driveFileId   String?
+  driveViewLink String?
+  drivePastaId  String?
+  grupoFotoId   String?
+  pendente      Boolean  @default(false)
+  criadoPor     String?
+  criadoEm      DateTime @default(now())
+
+  @@index([turma, pendente, criadoEm])
+  @@index([turma, alunoId, criadoEm])
+  @@index([turma, atividade])
+  @@index([grupoFotoId])
+  @@index([pendente])
+}
+
+/// ID da pasta de cada turma no Drive (a professora não tem acesso à raiz do segmento).
+model PastaTurma {
+  turma        String   @id
+  pastaId      String
+  atualizadoEm DateTime @updatedAt
+}
+
+/// Registros do Aluno: arquivos enviados manualmente (sem reconhecimento facial).
+model Registro {
+  id            String   @id @default(cuid())
+  turma         String
+  alunoId       String
+  alunoNome     String
+  titulo        String
+  nomeArquivo   String
+  tipo          String
+  driveFileId   String
+  driveViewLink String?
+  drivePastaId  String
+  criadoPor     String?
+  criadoEm      DateTime @default(now())
+
+  @@index([turma, alunoId, criadoEm])
+}

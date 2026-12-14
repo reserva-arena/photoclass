@@ -1,0 +1,48 @@
+{
+  "name": "photoclass",
+  "version": "2.0.0",
+  "private": true,
+  "description": "PhotoClass: fotos das atividades organizadas por aluno com reconhecimento facial (Colégio Arena)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "banco:local": "node scripts/banco-local.mjs",
+    "db:deploy": "prisma migrate deploy",
+    "criar-admin": "tsx --env-file-if-exists=.env scripts/criar-admin.ts",
+    "migrar-firestore": "tsx --env-file-if-exists=.env scripts/migrar-firestore.ts",
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma generate && prisma migrate deploy && next build"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/client": "6.19.3",
+    "next": "15.5.29",
+    "pg": "^8.23.1",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@electric-sql/pglite-socket": "^0.2.18",
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "firebase-admin": "^13",
+    "prisma": "6.19.3",
+    "tsx": "^4",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true
+  },
+  "type": "module"
+}
