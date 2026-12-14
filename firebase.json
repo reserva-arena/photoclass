@@ -6,7 +6,9 @@
       "**/.*",
       "**/node_modules/**",
       "public/**",
-      "firebase-debug.log"
+      "firebase-debug.log",
+      "**/anotacoes*.txt",
+      "**/*.local.txt"
     ]
   }
 }

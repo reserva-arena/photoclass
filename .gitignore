@@ -12,3 +12,6 @@ node_modules/
 # Arquivos locais de anotações (não subir chaves/senhas por engano)
 anotacoes*.txt
 *.local.txt
+
+# Cache do Firebase CLI (gerado no deploy)
+.firebase/
